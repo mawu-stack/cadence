@@ -9,7 +9,7 @@ Cadence listens to how someone speaks and turns it into a short instrumental. It
 | In the voice | In the music |
 |---|---|
 | Pitch rising and falling | The shape of the melody, and the talking drum |
-| Vowels | A wordless singing tone rebuilt from the speaker's own voice |
+| Vowels | Your real recording, retuned to sing the melody and harmonies, with the words taken out |
 | P, T, K, B, S, F | Chopped into the speaker's own drum sounds |
 | Speaking speed | Tempo, within the style's range |
 | Stressed syllables | Where the hook starts and extra drum hits land |
