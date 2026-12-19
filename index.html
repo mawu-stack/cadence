@@ -171,19 +171,20 @@ const STYLES={
  cine:{n:"Cinematic",bpm:[62,76],lead:"violins",ch:"cellos",stab:[[0,3.9]],keys:"piano",bass:"bass",bl:[[0,0]],swing:0,tones:4,
   beat:{big:"7000000000000000"}}};
 const PARTS={melody:"Melody",chords:"Chords",bass:"Bass",pulse:"Beat",drums:"Your drum sounds",talk:"Talking drum"};
-function traits(a){const s=a.syl,n=s.length,gaps=[],dst=[];
- for(let i=1;i<n;i++){const g=s[i].t-s[i-1].t;if(g<.65){gaps.push(g);dst.push(Math.min(9,Math.abs(s[i].st-s[i-1].st)))}else gaps.push(0)}
- const pv=[];for(let i=1;i<gaps.length;i++)if(gaps[i]&&gaps[i-1])pv.push(Math.abs(gaps[i]-gaps[i-1])/((gaps[i]+gaps[i-1])/2)*100);
- const mean=x=>x.length?x.reduce((p,q)=>p+q,0)/x.length:0,npvi=pv.length?mean(pv):45,rate=1/a.step,sec=s[n-1].t+s[n-1].d-s[0].t||1,c=x=>clamp(x,0,1);
- const br=pct(s.map(x=>x.br),.5),jump=mean(dst);
- return{npvi,jump,rate,br,even:c((72-npvi)/48),melodic:c((jump-.8)/3.2),pace:c((rate-2.6)/3.6),deep:c(.55*c((215-a.hz)/110)+.45*c((1050-br)/650)),punch:c(a.hard.length/n*1.4),held:c(s.filter(x=>x.held).length/n*2),rest:c(a.pauses/sec*1.3)}}
+function traits(a){const s=a.syl,n=s.length,mean=x=>x.length?x.reduce((p,q)=>p+q,0)/x.length:0,c=x=>clamp(x,0,1),rel=(x,y)=>Math.abs(x-y)/((x+y)/2)*100,g=[],jumps=[],gapv=[],durv=[];
+ for(let i=1;i<n;i++){const d=s[i].t-s[i-1].t,near=d<.65;g.push(near?d:0);if(near){jumps.push(Math.min(9,Math.abs(s[i].st-s[i-1].st)));durv.push(rel(s[i].d,s[i-1].d))}}
+ for(let i=1;i<g.length;i++)if(g[i]&&g[i-1])gapv.push(rel(g[i],g[i-1]));
+ /* evenness: three rhythm measurements averaged, because any one of them swings a lot between recordings of the same person */
+ const ok=g.filter(x=>x),m=mean(ok)||1,cv=Math.sqrt(mean(ok.map(x=>(x-m)**2)))/m*100,odd=gapv.length>2?((mean(gapv)-47)/12+(cv-44)/12+(mean(durv)-43)/12)/3:0,trust=n/(n+8);
+ const rate=1/a.step,sec=s[n-1].t+s[n-1].d-s[0].t||1,br=pct(s.map(x=>x.br),.5),mid=(x,w)=>.5+(c(x)-.5)*w;
+ return{even:mid(.5-.3*odd,trust),melodic:mid((mean(jumps)-.9)/3,trust),pace:mid((rate-2.8)/3.2,trust),deep:c(.65*c((225-a.hz)/125)+.35*c((1050-br)/650)),punch:mid(a.hard.length/n*1.2,trust),held:c(s.filter(x=>x.held).length/n*2)*trust,rest:c(a.pauses/sec*1.3)*trust}}
 function lean(a){const t=a.traits??=traits(a),no=x=>1-x,w={
-  afro:[[.9,t.even],[.8,t.melodic],[.5,t.pace],[.3,t.punch]],
-  amap:[[.9,t.even],[.8,t.deep],[.4,no(t.pace)],[.4,t.melodic]],
-  high:[[.7,t.even],[1,t.melodic],[.6,t.pace],[.5,no(t.deep)]],
-  hip:[[1.5,no(t.even)],[.5,t.punch],[.3,t.deep],[.4,t.pace],[.5,no(t.melodic)]],
-  lofi:[[.7,no(t.even)],[.8,no(t.pace)],[.6,no(t.punch)],[.6,no(t.melodic)]],
-  cine:[[.8,t.held],[1.2,no(t.pace)],[.7,t.rest],[.3,t.melodic]]};
+  afro:[[1,t.even],[.9,t.melodic],[.4,1-Math.abs(t.pace-.5)*2]],
+  amap:[[.9,t.even],[1.2,t.deep],[.3,no(t.pace)]],
+  high:[[.5,t.even],[1.1,t.melodic],[.7,t.pace],[.6,no(t.deep)]],
+  hip:[[1.2,no(t.even)],[.9,no(t.melodic)],[.4,t.pace],[.3,t.punch]],
+  lofi:[[.5,no(t.even)],[1.3,no(t.pace)],[.6,no(t.melodic)],[.3,no(t.punch)]],
+  cine:[[1.1,t.held],[1.2,no(t.pace)],[.4,t.rest],[.3,t.melodic]]};
  const r=Object.entries(w).map(([k,l])=>[k,Math.exp(7*l.reduce((p,[g,v])=>p+g*v,0)/l.reduce((p,[g])=>p+g,0))]),sum=r.reduce((p,x)=>p+x[1],0);
  return r.map(([k,v])=>[k,v/sum]).sort((x,y)=>y[1]-x[1])}
 
@@ -192,7 +193,7 @@ const LEADS={marimba:"Marimba",guitar:"Guitar",rhodes:"Electric piano",piano:"Gr
 const FITS={afro:["guitar","marimba","rhodes"],amap:["marimba","piano","rhodes"],high:["guitar","guitar","marimba"],hip:["guitar","rhodes","piano"],lofi:["guitar","rhodes","piano"],cine:["violins","violins","piano"]};
 function settle(a,o){const t=a.traits??=traits(a),style=o.style==="auto"?lean(a)[0][0]:o.style,n=a.syl.length,last=a.syl.slice(-2).reduce((p,x)=>p+x.st,0)/Math.min(2,n);
  const lift=.3*t.melodic+.25*t.pace+.3*(1-t.deep)+.15*clamp((last+3)/6,0,1);
- return{...o,style,lift,mood:o.mood!=="auto"?o.mood:lift>(style==="high"?.28:.46)?"bright":"dark",lead:o.lead==="auto"?FITS[style][t.deep<.34?0:t.deep<.62?1:2]:o.lead,voice:o.voice??clamp(.5+.22*t.held+.15*t.melodic,.5,.85),snap:o.snap??clamp(.9+.1*t.even,.9,1)}}
+ return{...o,style,lift,mood:o.mood!=="auto"?o.mood:lift>(style==="high"?.34:.52)?"bright":"dark",lead:o.lead==="auto"?FITS[style][t.deep<.34?0:t.deep<.62?1:2]:o.lead,voice:o.voice??clamp(.5+.22*t.held+.15*t.melodic,.5,.85),snap:o.snap??clamp(.9+.1*t.even,.9,1)}}
 
 /* ---------- 3. Compose ---------- */
 const NAMES=["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
@@ -246,7 +247,7 @@ function compose(a,o0){
  /* melody: the best path through the key that moves like the voice moved */
  const sc=major?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10],pent=major?[0,2,4,7,9]:[0,3,5,7,10],cand=[];for(let m=ctr0-10;m<=ctr0+14;m++)if(sc.includes(((m-root)%12+12)%12))cand.push(m);
  let prev=null;const back=[];M.forEach((n,i)=>{const r=Math.min(bars-1,Math.floor(n.b/4+.02)),c=pcs(prog[r]),strong=Math.abs(n.hb%1)<.1||n.d>.8,cur=cand.map(m=>{const pc=((m-root)%12+12)%12;let e=.36*Math.abs(m-n.t);if(!c.includes(pc))e+=strong?2.4:.3;if(!pent.includes(pc))e+=.9;if(n.d>.4&&c.some(x=>(x+1)%12===pc))e+=1.8;if(n.end)e+=pc===0?0:6;return e});
-  const row=[];if(prev){const dir=n.t-M[i-1].t,gap=n.hb-M[i-1].hb>1.4;for(let x=0;x<cand.length;x++){let b=1e9,bi=0;for(let y=0;y<cand.length;y++){const L=cand[x]-cand[y],l=Math.abs(L);let t=prev[y]+(l===0?.9:l<3?0:l<5?.6:l<8?1.4:l<13?2.6:6)*(gap?.5:1);if(Math.abs(dir)>.9&&L*dir<0)t+=1.5;if(Math.abs(dir)>1.5&&L===0)t+=.6;if(t<b){b=t;bi=y}}cur[x]+=b;row.push(bi)}}back.push(row);prev=cur});
+  const row=[];if(prev){const dir=n.t-M[i-1].t,gap=n.hb-M[i-1].hb>1.4;for(let x=0;x<cand.length;x++){let b=1e9,bi=0;for(let y=0;y<cand.length;y++){const L=cand[x]-cand[y],l=Math.abs(L);let t=prev[y]+(l===0?.9:l<3?0:l<5?.6:l<8?1.4:l<10?3.6:9)*(gap?.75:1);if(Math.abs(dir)>.9&&L*dir<0)t+=1.5;if(Math.abs(dir)>1.5&&L===0)t+=.6;if(t<b){b=t;bi=y}}cur[x]+=b;row.push(bi)}}back.push(row);prev=cur});
  let at=prev.indexOf(Math.min(...prev));for(let i=M.length-1;i>=0;i--){const n=M[i],best=cand[at];n.m=n.t+(best-n.t)*Math.min(1,g*1.12);n.from=n.m-clamp(n.gl,-4,4)*(.12+.8*(1-g));if(i)at=back[i][at]}
  /* harmony, bass and beat */
  const chords=[],bass=[],pulse=[];let last=[52,56,59,64];
@@ -347,6 +348,9 @@ const $=i=>document.getElementById(i),cv=$("stage"),g=cv.getContext("2d");
 const AUTO={style:"auto",lead:"auto",mood:"auto",shape:"full",snap:null,voice:null};
 const o={...AUTO,take:0,parts:{melody:1,chords:1,bass:1,drums:1,pulse:1,talk:1}};
 let ac,A=null,C=null,R=null,voice=null,src=null,srcKind="",start=0,job=0,rec=null,level=0,raf=0,name="voice";
+const heardBefore=[];
+/* several recordings of the same voice steady each other; a clearly different pitch counts as someone new. Kept only while the page is open. */
+function settleOn(a,label){if(SAMPLES[label])return;const now=traits(a),same=heardBefore.filter(p=>Math.abs(Math.log2(p.hz/a.hz))<.22).slice(-4);heardBefore.push({hz:a.hz,t:now});a.traits=same.length?Object.fromEntries(Object.entries(now).map(([k,v])=>[k,.55*v+.45*same.reduce((q,p)=>q+p.t[k],0)/same.length])):now}
 const audio=()=>{ac??=new(window.AudioContext||webkitAudioContext)();return ac};
 const say=t=>$("status").textContent=t;
 const radios=(id,list,key)=>{$(id).innerHTML=Object.entries(list).map(([k,v])=>`<label><input class="sr" type="radio" name="${id}" id="${id}-${k}" value="${k}"${o[key]===k?" checked":""}>${v.n||v}</label>`).join("");$(id).onchange=e=>{o[key]=e.target.value;remake()}};
@@ -375,7 +379,7 @@ async function load(data,label,go=true){stop();say("Listening to the voice…");
   const m=await off.startRendering(),x=m.getChannelData(0);let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk>.002)for(let i=0;i<x.length;i++)x[i]*=.8/pk;
   const a=pk>.002?listen(x):null;if(!a){say("No clear speech in that one. Try again closer to the mic, somewhere quiet.");return}
   {const of2=new OfflineAudioContext(1,Math.ceil(len*FS),FS),s2=of2.createBufferSource();s2.buffer=b;s2.connect(of2.destination);s2.start();const h=(await of2.startRendering()).getChannelData(0);let p=.001;for(const v of h)p=Math.max(p,Math.abs(v));for(let i=0;i<h.length;i++)h[i]*=.8/p;a.hi=h}
-  voice=m;A=a;name=label;o.take=0;if(go)automatic();say(SAMPLES[label]?SAMPLES[label].say:b.duration>30?`Using the first 30 seconds of ${label}.`:`Made from ${label}.`);heard();await remake();if(go&&name===label&&ac.state==="running"&&!srcKind&&!rec)play("music")}
+  settleOn(a,label);voice=m;A=a;name=label;o.take=0;if(go)automatic();say(SAMPLES[label]?SAMPLES[label].say:b.duration>30?`Using the first 30 seconds of ${label}.`:`Made from ${label}.`);heard();await remake();if(go&&name===label&&ac.state==="running"&&!srcKind&&!rec)play("music")}
  catch(e){console.error(e);say("That file couldn't be opened as audio. Try an MP3, M4A or WAV.")}}
 $("file").onchange=async e=>{audio().resume();const f=e.target.files[0];e.target.value="";if(f)load(await f.arrayBuffer(),f.name)};
 document.addEventListener("dragover",e=>e.preventDefault());document.addEventListener("drop",async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(await f.arrayBuffer(),f.name)});
