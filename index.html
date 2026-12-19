@@ -25,7 +25,7 @@ h1{font-size:clamp(38px,6vw,52px);line-height:1;letter-spacing:-.03em}
 header p{margin-top:8px;max-width:46ch}
 .src{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .solid{background:var(--ink);color:var(--cream)}.ghost{background:none;border-color:currentColor;color:inherit}
-#rec i{width:13px;height:13px;border-radius:50%;background:var(--voice)}#rec.on i{border-radius:2px}
+.pick{text-decoration:none}#rec i,#live i{width:13px;height:13px;border-radius:50%;background:var(--voice)}#rec.on i{border-radius:2px}
 #status{flex-basis:100%;font-size:15px;min-height:23px}
 #stage{display:block;width:100%;height:clamp(390px,56vh,520px);background:linear-gradient(var(--voice) 42%,var(--wine) 42%)}
 </style>
@@ -33,6 +33,7 @@ header p{margin-top:8px;max-width:46ch}
 <div><h1>Cadence</h1><p>Say anything. The way you say it becomes an instrumental.</p></div>
 <div class="src">
 <button class="solid" id="rec" hidden><i></i><span>Record</span></button>
+<a class="pick solid" id="live" hidden href="https://mawu-stack.github.io/cadence/" target="_blank" rel="noopener"><i></i>Record live</a>
 <label class="pick solid" id="up"><input class="sr" type="file" id="file" accept="audio/*,video/mp4,video/quicktime,.m4a,.mp3,.wav,.webm,.ogg">Add a voice recording</label>
 <button class="ghost smp" data-s="calm">Calm</button><button class="ghost smp" data-s="excited">Excited</button><button class="ghost smp" data-s="rolled">Rolled R's</button>
 </div>
@@ -304,6 +305,7 @@ document.querySelectorAll(".smp").forEach(b=>b.onclick=()=>sample(b.dataset.s));
 
 /* microphone: works on your own site or a local copy; a page inside Claude isn't given one */
 if(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder&&self===top&&!window.claude){$("rec").hidden=false;$("up").classList.replace("solid","ghost");$("up").lastChild.textContent="Add a file"}
+else if(location.hostname!=="mawu-stack.github.io"){$("live").hidden=false;$("up").classList.replace("solid","ghost")}
 $("rec").onclick=async()=>{if(rec){rec.stop();return}
  try{stop();const c=audio();c.resume();const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),chunks=[],an=c.createAnalyser(),ms=c.createMediaStreamSource(st),d=new Float32Array(an.fftSize);ms.connect(an);
   rec=new MediaRecorder(st);rec.ondataavailable=e=>chunks.push(e.data);const t0=Date.now();
