@@ -4,7 +4,7 @@ Say anything. The way you say it becomes an instrumental.
 
 Cadence listens to how someone speaks and turns it into a short instrumental. It runs entirely in the browser: recordings are not uploaded anywhere.
 
-**The voice picks the style.** It measures how even the rhythm is, how much the pitch moves, the pace and the depth of the voice, then leans towards Afrobeats, amapiano, highlife, hip-hop, lo-fi or cinematic. It does not guess who someone is or where they are from, and the style can always be changed by hand.
+**The voice picks the style.** It measures how even the rhythm is, how much the pitch moves, the pace and the depth of the voice, then leans towards Afrobeats, amapiano, highlife, hip-hop, lo-fi or cinematic. It does not guess who someone is or where they are from, and nothing has to be picked: style, mood, lead instrument and mix are all set from the voice. "Change it myself" opens the controls.
 
 | In the voice | In the music |
 |---|---|
